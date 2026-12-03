@@ -1,0 +1,65 @@
+# Council backtest configuration. Everything that changes results lives here or in
+# council/prompts.py; `python -m council freeze` hashes both before the holdout run.
+
+[universe]
+# Only markets whose scheduled close is after every seat model's training cutoff.
+# Claude Opus/Sonnet/Haiku 5.5: June 2026. Start a month later for margin.
+start = "2026-07-01"
+end = "2026-11-22"
+decision_horizon_hours = 24      # forecast is made this long before scheduled close
+lookback_hours = 168             # price history shown to agents
+min_mid = 0.03                   # skip markets already ~decided at decision time
+max_mid = 0.97
+holdout_fraction = 0.3           # last 30% by decision time, run once
+max_markets_per_event = 1        # strike ladders are correlated; keep the one nearest 50%
+max_candidates_per_event = 25
+# Cap events per series in crowded categories (deterministic hash sample).
+events_per_series_cap = { weather = 20, politics = 50 }
+
+[kalshi]
+# Curated series: each has a named settlement source (see /series/<ticker>).
+# KXINX and KXNASDAQ100 are back: the brief now shows point-in-time index closes
+# (FRED). KXAAAGASW stays out: there is no free daily AAA gas-price history.
+series = [
+  "KXCPI", "KXCPIYOY", "KXPAYROLLS", "KXFED", "KXGDP",
+  "KXHIGHNY", "KXHIGHCHI", "KXHIGHMIA", "KXHIGHLAX", "KXHIGHAUS", "KXHIGHDEN",
+  "KXINX", "KXNASDAQ100",
+]
+
+[exclude]
+# Markets decided by a live count or price the seats cannot see in the brief, and
+# no base rate can stand in for it. Case-insensitive regexes on the market title.
+title_patterns = [
+  '\btweets?\b', '\bposts?\b.*\bfrom\b',     # running post counts
+  '\btransits?\b', '\bships?\b.*\btransit',  # running shipping counts
+  'net worth', 'market cap', 'largest company',
+  '\bodds\b',                                 # markets about other markets
+  '\brials?\b', '\bexchange rate\b',          # live FX levels
+  '\b(bitcoin|ethereum|btc|eth|solana|xrp)\b',
+  '\b(s&p|nasdaq|dow jones|stock price|share price)\b',
+]
+
+[polymarket]
+tags = ["fed", "economy", "politics", "geopolitics", "weather"]
+min_volume = 50000
+spread_estimate = 0.02           # no historical bid/ask on Polymarket; flagged in reports
+
+[costs]
+kalshi_taker_fee_rate = 0.07     # fee per contract = rate * p * (1 - p), rounded up per order
+polymarket_fee_rate = 0.0        # most Polymarket markets charge no taker fee; set if yours do
+slippage = 0.005                 # extra probability points paid on entry
+
+[risk]
+bankroll = 10000.0               # paper dollars, not compounded, so P&L is comparable
+edge_threshold = 0.03            # required edge on top of fees + half spread + slippage
+kelly_fraction = 0.25            # fraction of full Kelly; never above 0.25
+max_stake_per_market = 0.02      # of bankroll
+max_stake_per_category_per_day = 0.10
+max_stake_per_day = 0.20         # backtest stand-in for a max daily loss limit
+min_minutes_to_close = 60        # no new positions this close to resolution
+min_council_confidence = 0.4
+
+[run]
+max_parallel_markets = 4
+claude_effort = "medium"
+codex_timeout_s = 300

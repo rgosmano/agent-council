@@ -1,0 +1,21 @@
+[project]
+name = "agent-council"
+version = "0.1.0"
+description = "Agent council forecasting backtest for Kalshi and Polymarket (paper only)"
+requires-python = ">=3.11"
+dependencies = [
+  "anthropic==2.8.0",
+  "requests==2.34.2",
+  "pydantic==2.14.3",
+  "matplotlib==3.11.2",
+]
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
