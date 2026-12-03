@@ -6,7 +6,7 @@ their forecasts into one council probability. Deterministic code then decides wh
 to paper-trade, and how much. Everything is scored against the market price.
 
 **Paper only. There is no order-placement code in this project.** Live trading stays
-a manual step for Ren.
+a manual step for Renat.
 
 ## Seats
 
